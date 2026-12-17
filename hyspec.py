@@ -1,6 +1,6 @@
 import xlrd
 from numpy import array,zeros, where,greater
-from helper import MantidGeom
+from helper import MantidGeom, XMLNS, le
 
 
 def read_xls(filename):
@@ -82,6 +82,14 @@ if __name__=="__main__":
   det.addDetectorParameters(label, info["TUBE_PRESSURE"], info["TUBE_THICKNESS"],
                              info["TUBE_TEMPERATURE"])    
   det.writeGeom(xml_outfile)
+
+  # Use 0 in the equations when a log is missing, e.g. after LoadEmptyInstrument, so the moderator and
+  # monitors are placed upstream of the sample. helper.py has no way to add this, so edit the file written above.
+  tree = le.parse(xml_outfile)
+  for logfile in tree.iter("{%s}logfile" % XMLNS):
+    if "eq" in logfile.attrib:
+      logfile.set("default", "0.0")
+  tree.write(xml_outfile, pretty_print=True, xml_declaration=True)
 
 
 
